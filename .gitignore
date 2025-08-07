@@ -1,0 +1,23 @@
+# Java
+*.class
+*.jar
+*.war
+
+# Maven
+/target
+!.mvn/wrapper/maven-wrapper.jar
+**/logs/
+**/*.log
+
+# IDE
+/.idea
+*.iml
+*.iws
+*.ipr
+*.classpath
+*.project
+*.settings
+.DS_Store
+
+# OS
+Thumbs.db

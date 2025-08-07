@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Todo List</title>
+    <meta charset="UTF-8" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container mt-5">
+    <h1 class="text-center mb-4">📝 Список задач</h1>
+
+    <!-- Форма для добавления -->
+    <form id="addForm" class="row g-3 mb-4">
+        <div class="col-md-4">
+            <input type="text" id="title" class="form-control" placeholder="Заголовок" required />
+        </div>
+        <div class="col-md-4">
+            <input type="text" id="description" class="form-control" placeholder="Описание" required />
+        </div>
+        <div class="col-md-4">
+            <button type="submit" class="btn btn-primary w-100">Добавить задачу</button>
+        </div>
+    </form>
+
+    <table class="table table-bordered table-hover bg-white shadow-sm">
+        <thead class="table-dark">
+        <tr>
+            <th>ID</th>
+            <th>Заголовок</th>
+            <th>Описание</th>
+            <th>Статус</th>
+            <th>Действия</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="todo : ${todos}" th:attr="data-id=${todo.id}">
+            <td th:text="${todo.id}"></td>
+            <td th:text="${todo.title}"></td>
+            <td th:text="${todo.description}"></td>
+            <td>
+                <span th:text="${todo.done ? '✅ Выполнено' : '❌ Не сделано'}"></span>
+            </td>
+            <td>
+                <button class="btn btn-sm btn-outline-success toggleDoneBtn me-1">Статус</button>
+                <button class="btn btn-sm btn-outline-warning editBtn me-1">✏️</button>
+                <button class="btn btn-sm btn-outline-danger deleteBtn">🗑️</button>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+
+<script>
+    // Добавление новой задачи
+    document.getElementById('addForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const title = document.getElementById('title').value.trim();
+        const description = document.getElementById('description').value.trim();
+
+        if (!title || !description) return alert("Заполните все поля!");
+
+        const response = await fetch('/todos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, description, done: false })
+        });
+
+        if (response.ok) {
+            location.reload(); // обновим страницу, чтобы увидеть новую задачу
+        } else {
+            alert("Ошибка при добавлении задачи");
+        }
+    });
+
+    // Удаление задачи
+    document.querySelectorAll('.deleteBtn').forEach(button => {
+        button.onclick = async (e) => {
+            const tr = e.target.closest('tr');
+            const id = tr.dataset.id;
+            const confirmed = confirm(`Удалить задачу #${id}?`);
+            if (!confirmed) return;
+
+            const response = await fetch(`/todos/${id}`, { method: 'DELETE' });
+            if (response.ok) {
+                location.reload();
+            } else {
+                alert('Ошибка при удалении');
+            }
+        };
+    });
+
+    // Изменение статуса done
+    document.querySelectorAll('.toggleDoneBtn').forEach(button => {
+        button.onclick = async (e) => {
+            const tr = e.target.closest('tr');
+            const id = tr.dataset.id;
+            const doneCell = tr.children[3];
+            const isDone = doneCell.textContent.includes('✅');
+
+            const response = await fetch(`/todos/${id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ done: !isDone })
+            });
+
+            if (response.ok) {
+                location.reload();
+            } else {
+                alert('Ошибка при обновлении статуса');
+            }
+        };
+    });
+
+    // Редактирование названия и описания
+document.querySelectorAll('.editBtn').forEach(button => {
+    button.onclick = async (e) => {
+        const tr = e.target.closest('tr');
+        const id = tr.dataset.id;
+        const title = prompt("Новое название задачи:");
+        const description = prompt("Новое описание задачи:");
+
+        if (!title || !description) {
+            alert("Поля не могут быть пустыми.");
+            return;
+        }
+
+        const response = await fetch(`/todos/${id}/edit`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, description })
+        });
+
+        if (response.ok) {
+            location.reload();
+        } else {
+            alert("Ошибка при обновлении задачи.");
+        }
+    };
+});
+
+</script>
+</body>
+</html>
